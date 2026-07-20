@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Aura Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Shop</a>
+        <a href="register.html" class="btn btn-secondary">Sign Up</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Login Form container -->
+  <main class="auth-layout animate-fade">
+    <div class="glass-panel auth-card animate-slide-up">
+      <h1 class="auth-title">Welcome Back</h1>
+      <p class="auth-subtitle">Log in to your Aura account to checkout and manage orders.</p>
+      
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="form-input" placeholder="name@domain.com" required>
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="login-password">Password</label>
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-large" style="width: 100%;">
+          Log In
+        </button>
+      </form>
+      
+      <div class="auth-footer">
+        <p>Don't have an account yet? <a href="register.html">Create an Account</a></p>
+        <p style="margin-top: 1rem; font-size: 0.78rem; color: var(--text-muted);">
+          Mock admin credentials: <strong>admin@aurashop.com</strong> / <strong>admin123</strong><br>
+          Mock user credentials: <strong>user@aurashop.com</strong> / <strong>user123</strong>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    // Handle form login
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Authenticating...';
+
+      try {
+        await apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+        
+        showToast('Logged in successfully!');
+        
+        // Handle redirect if exists, otherwise go back to home index
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUrl = urlParams.get('redirect');
+        
+        setTimeout(() => {
+          window.location.href = redirectUrl ? decodeURIComponent(redirectUrl) : 'index.html';
+        }, 1200);
+
+      } catch (err) {
+        showToast(err.message, 'error');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Log In';
+      }
+    });
+
+    // Check auth status: if already logged in, redirect to home
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth();
+      if (user) {
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
+</html>

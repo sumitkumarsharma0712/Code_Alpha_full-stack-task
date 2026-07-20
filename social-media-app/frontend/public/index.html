@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SocialVerse AI - Next Gen Intelligent Platform</title>
+  <meta name="description" content="AI-powered next-generation social network merging Instagram, Spotify, WhatsApp, Paytm, LinkedIn, and X.">
+  <link rel="stylesheet" href="../src/css/main.css">
+  <!-- Load Socket.io Client -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+  <!-- Top Persistent FinTech Banner (Supermoney Header) -->
+  <header class="wallet-header glass-panel">
+    <div class="header-brand">
+      <a href="#feed" class="logo">SOCIALVERSE<span>AI</span></a>
+    </div>
+
+    <!-- Supermoney Paytm-Inspired Balance Summary -->
+    <div class="wallet-balance-card">
+      <div class="wallet-icon">💳</div>
+      <div style="display: flex; flex-direction: column;">
+        <span class="wallet-label">SocialVerse Wallet</span>
+        <strong class="balance-amount" id="header-wallet-balance">$1,000.00</strong>
+      </div>
+      <div class="wallet-stats">
+        <span class="coin-badge">🟡 <span id="header-coins-count">100</span> Coins</span>
+        <span class="reward-badge">💎 <span id="header-rewards-count">50</span> XP</span>
+      </div>
+      <button class="btn btn-primary" id="header-send-money-btn">💸 P2P Transfer</button>
+      <button class="btn btn-secondary" id="header-statement-btn">📊 Ledgers</button>
+    </div>
+
+    <div class="header-right">
+      <button class="btn btn-secondary upgrade-premium-btn" id="upgrade-premium-btn">✨ Go Premium</button>
+      <button id="theme-toggle-btn" class="theme-toggle">🌙 Theme</button>
+    </div>
+  </header>
+
+  <!-- Master App Grid Container (3-Column Layout) -->
+  <div class="app-layout" id="app-root" style="display: none;">
+    
+    <!-- Left Navigation Panel -->
+    <aside class="sidebar glass-panel">
+      <nav class="sidebar-nav">
+        <a href="#feed" class="nav-item active" id="nav-feed">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-text">Discovery Feed</span>
+        </a>
+        <a href="#search" class="nav-item" id="nav-search">
+          <span class="nav-icon">🔍</span>
+          <span class="nav-text">Search Network</span>
+        </a>
+        <a href="#music" class="nav-item" id="nav-music">
+          <span class="nav-icon">🎵</span>
+          <span class="nav-text">Spotify Music</span>
+        </a>
+        <a href="#wallet" class="nav-item" id="nav-wallet">
+          <span class="nav-icon">💼</span>
+          <span class="nav-text">FinTech Center</span>
+        </a>
+        <a href="#admin" class="nav-item" id="nav-admin" style="display: none;">
+          <span class="nav-icon">🛡️</span>
+          <span class="nav-text">Admin Panel</span>
+        </a>
+      </nav>
+
+      <!-- User card profile -->
+      <div class="sidebar-user" id="sidebar-profile-card">
+        <div class="user-avatar" id="nav-avatar">U</div>
+        <div class="user-details">
+          <strong id="nav-username" onclick="navigateToProfile(State.currentUser.id)" style="cursor: pointer;">Loading...</strong>
+          <span id="nav-logout-btn" class="logout-btn">Log Out 🚪</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Main Feed Column -->
+    <main class="feed-column">
+      
+      <!-- Disappearing statuses story bar (WhatsApp Status) -->
+      <div class="status-stories-panel glass-card">
+        <div class="status-story-add" id="add-status-circle">
+          <div class="user-avatar" style="border: 2px dashed var(--primary-color);">+</div>
+          <span>Add Status</span>
+        </div>
+        <div class="status-list" id="status-circles-container">
+          <!-- Active statuses circles -->
+        </div>
+      </div>
+
+      <!-- Discovery Feed View -->
+      <div id="view-feed" class="feed-view active-view">
+        
+        <!-- Post Creator Box -->
+        <div class="post-creator glass-card">
+          <div style="display: flex; gap: 1rem; align-items: flex-start;">
+            <div class="user-avatar" id="creator-avatar">U</div>
+            <form id="create-post-form" style="flex-grow: 1;">
+              <textarea id="post-textarea" placeholder="What's happening? Ask AI for a prompt... 💡" rows="2" required></textarea>
+              
+              <!-- Creator optional controls -->
+              <div class="creator-media-group" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem;">
+                <input type="text" id="post-media-url" class="form-input" placeholder="Media URL (Image, Video, Audio or PDF link)">
+                <input type="text" id="post-poll-options" class="form-input" style="display: none;" placeholder="Poll Options (comma separated e.g. Vanilla, Tailwind, Bootstrap)">
+              </div>
+
+              <div class="post-creator-footer">
+                <div class="post-type-toggles">
+                  <label><input type="radio" name="post-type" value="IMAGE" checked onclick="toggleCreatorInputs('IMAGE')"> 📸 Image</label>
+                  <label><input type="radio" name="post-type" value="REEL" onclick="toggleCreatorInputs('REEL')"> 🎬 Reel</label>
+                  <label><input type="radio" name="post-type" value="POLL" onclick="toggleCreatorInputs('POLL')"> 📊 Poll</label>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                  <button type="button" class="btn btn-secondary" id="post-ai-prompt-btn">💡 AI Caption</button>
+                  <button type="submit" class="btn btn-primary">Publish</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Feed Sorting Filters -->
+        <div class="feed-filter-bar">
+          <button class="filter-chip active" id="feed-filter-foryou">For You</button>
+          <button class="filter-chip" id="feed-filter-following">Following</button>
+          <button class="filter-chip" id="feed-filter-reels">Reels 🎬</button>
+        </div>
+
+        <!-- Timeline Feed Cards -->
+        <div class="posts-feed" id="timeline-posts-container">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Search Profiles View -->
+      <div id="view-search" class="feed-view">
+        <div class="search-box-wrapper glass-panel">
+          <span>🔍</span>
+          <input type="text" id="directory-search-input" placeholder="Search members by username or location...">
+        </div>
+        <div class="search-results-list" id="search-results-container">
+          <!-- Search results -->
+        </div>
+      </div>
+
+      <!-- Spotify Music View -->
+      <div id="view-music" class="feed-view">
+        <div class="glass-card music-hub-card">
+          <div class="music-hub-header">
+            <h3>Spotify Music Hub</h3>
+            <button class="btn btn-primary" id="music-create-playlist-btn">🎵 Create Collaborative Playlist</button>
+          </div>
+          <p class="section-desc">Share background sound waves, build joint audio feeds, and stream tracks.</p>
+
+          <!-- Playlist slider -->
+          <h4>Active Playlists</h4>
+          <div class="playlist-grid" id="playlists-list-container">
+            <!-- Playlists render -->
+          </div>
+
+          <h4 style="margin-top: 2rem;">Trending Tracks Library</h4>
+          <div class="tracks-list" id="tracks-list-container">
+            <!-- Seeding tracks cards -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Paytm FinTech View -->
+      <div id="view-wallet" class="feed-view">
+        <div class="glass-card wallet-dashboard-card">
+          <h3>Paytm Digital Wallet center</h3>
+          <div class="wallet-metrics">
+            <div class="metric-card">
+              <span>Main Balance</span>
+              <h2 id="wallet-main-bal">$1,000.00</h2>
+            </div>
+            <div class="metric-card">
+              <span>Redeemable Coins</span>
+              <h2 id="wallet-coins">100</h2>
+            </div>
+            <div class="metric-card">
+              <span>Reward Level</span>
+              <h2 id="wallet-xp">50 XP</h2>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button class="btn btn-primary" id="wallet-gift-btn">🎁 Send Gift Card</button>
+            <button class="btn btn-secondary" id="wallet-statement-tab-btn">📊 Statement Statement</button>
+          </div>
+
+          <h4 style="margin-top: 2rem;">Premium Upgrades & streaks</h4>
+          <div class="premium-subscription-banner glass-card">
+            <div>
+              <h5>AURA Premium Membership</h5>
+              <p>Unlock custom themes, a golden profile verification badge, 50 coin startup rewards, and zero transaction fees.</p>
+            </div>
+            <button class="btn btn-primary" id="wallet-buy-premium-btn">✨ Subscribe ($9.99/mo)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Profile View -->
+      <div id="view-profile" class="feed-view">
+        <div id="profile-container"></div>
+      </div>
+
+      <!-- Admin Panel View -->
+      <div id="view-admin" class="feed-view">
+        <div class="glass-card admin-dashboard-card">
+          <h3>Admin Analytics Board</h3>
+          <div class="admin-metrics-grid">
+            <div class="admin-stat-card">
+              <span>Daily Active Users</span>
+              <h4>1,240</h4>
+              <small>+12% vs yesterday</small>
+            </div>
+            <div class="admin-stat-card">
+              <span>Total Ledger Transactions</span>
+              <h4 id="admin-tx-count">0</h4>
+              <small>ACID Serializable secure</small>
+            </div>
+            <div class="admin-stat-card">
+              <span>Total Revenue Generated</span>
+              <h4 id="admin-revenue">$0.00</h4>
+              <small>Tipping and Upgrades</small>
+            </div>
+          </div>
+
+          <h4 style="margin-top: 2rem;">Platform Activity Logs</h4>
+          <div class="logs-wrapper" id="admin-logs-container">
+            <div class="log-row">System synced successfully with local SQLite database nodes.</div>
+            <div class="log-row">Prisma Client generated and SQLite triggers running.</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Right Sidebar Column (WhatsApp Chat & Discord Channels) -->
+    <aside class="right-column glass-panel chat-sidebar">
+      
+      <!-- Contact list panel -->
+      <div class="chat-contacts-view" id="chat-contacts-panel">
+        <div class="chat-toggle-tabs">
+          <button class="chat-tab active" id="chat-tab-dm">Direct Messages</button>
+          <button class="chat-tab" id="chat-tab-groups">Discord Groups</button>
+        </div>
+        
+        <!-- Direct Chats list -->
+        <div id="contacts-dm-list">
+          <div class="contacts-list" id="chat-contacts-container">
+            <!-- Active chat users -->
+          </div>
+        </div>
+
+        <!-- Groups list -->
+        <div id="contacts-groups-list" style="display: none; padding: 1rem;">
+          <div class="groups-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h4>Communities</h4>
+            <button class="btn btn-secondary" id="create-group-btn" style="padding: 0.25rem 0.5rem; font-size: 0.72rem;">+</button>
+          </div>
+          <div class="contacts-list" id="chat-groups-container">
+            <!-- Communities list -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Private Chat Room view (toggled active) -->
+      <div class="chat-room-view" id="chat-room-panel" style="display: none;">
+        <div class="chat-room-header">
+          <button class="btn-back" id="chat-back-btn">&larr; Back</button>
+          <div style="display: flex; flex-direction: column; flex-grow: 1;">
+            <strong id="chat-partner-name">@partner</strong>
+            <span id="chat-partner-typing" class="typing-indicator" style="display: none;">typing...</span>
+          </div>
+          <!-- Disappearing messages option -->
+          <div class="chat-room-actions">
+            <button class="btn-action-icon" id="chat-disappearing-toggle" title="Disappearing Messages (24h)">⏳</button>
+          </div>
+        </div>
+        
+        <div class="chat-messages-thread" id="chat-messages-container">
+          <!-- Chat history bubble flow -->
+        </div>
+        
+        <div class="chat-room-footer">
+          <!-- Media attachment preview -->
+          <div id="chat-attachment-preview" style="display: none; padding: 0.5rem; background: rgba(0,0,0,0.1); font-size: 0.8rem; border-radius: var(--radius-sm); margin-bottom: 0.5rem;"></div>
+          
+          <form id="chat-send-form" style="display: flex; gap: 0.5rem; width: 100%; align-items: center;">
+            <button type="button" class="btn-action-icon" id="chat-attach-btn" title="Attach Document / Media">📎</button>
+            <input type="text" id="chat-input-field" class="form-input" placeholder="Type a message..." required>
+            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 0.85rem;">Send</button>
+          </form>
+        </div>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- Bottom Persistent Spotify Music player -->
+  <footer class="spotify-global-player glass-panel" id="spotify-player-widget">
+    <div class="player-left">
+      <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=200&auto=format&fit=crop" id="player-track-img" alt="Track Cover">
+      <div>
+        <strong id="player-track-title">Lofi Study Chillout</strong>
+        <span id="player-track-artist">Select a track to play</span>
+      </div>
+    </div>
+    <div class="player-center">
+      <div class="player-controls">
+        <button id="player-prev-btn" class="player-btn">⏮️</button>
+        <button id="player-play-btn" class="player-btn play-btn">▶️</button>
+        <button id="player-next-btn" class="player-btn">⏭️</button>
+      </div>
+      <div class="player-progress-bar-wrapper">
+        <span id="player-time-current">0:00</span>
+        <div class="player-progress-bar" id="player-progress-track">
+          <div class="player-progress-fill" id="player-progress-fill"></div>
+        </div>
+        <span id="player-time-total">0:00</span>
+      </div>
+    </div>
+    <div class="player-right">
+      <button id="player-playlist-share-btn" class="player-btn" title="Add to Playlist">➕</button>
+      <button id="player-volume-btn" class="player-btn" title="Mute/Unmute">🔊</button>
+    </div>
+  </footer>
+
+  <!-- Floating AI Assistant Button -->
+  <button class="ai-assistant-floating-btn" id="ai-assistant-trigger">🤖 AI Help</button>
+
+  <!-- AI Chatbot Drawer -->
+  <div class="ai-assistant-drawer" id="ai-assistant-drawer">
+    <div class="drawer-header">
+      <h4>SocialVerse AI Assistant</h4>
+      <button class="drawer-close" id="ai-assistant-close">×</button>
+    </div>
+    <div class="drawer-body" id="ai-chatbot-messages">
+      <div class="drawer-message bot-message">
+        Hello! I'm your SocialVerse AI Assistant. You can ask me to write captions, correct comment grammar, translate posts, or explain how platform features work!
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <form id="ai-chatbot-form" style="display: flex; gap: 0.5rem; width: 100%;">
+        <input type="text" id="ai-chatbot-input" class="form-input" placeholder="Ask AI anything..." required>
+        <button type="submit" class="btn btn-primary" style="padding: 0.5rem 0.85rem;">Ask</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Send Money P2P Modal -->
+  <div class="modal-overlay" id="send-money-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="send-money-modal-close">×</button>
+      <h3>Supermoney Wallet Transfer</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem;">Transfer funds instantly with secure ACID Serializability ledger validation.</p>
+      
+      <form id="send-money-form">
+        <div class="form-group">
+          <label class="form-label" for="send-recipient">Recipient Username</label>
+          <input type="text" id="send-recipient" class="form-input" placeholder="Enter recipient username" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="send-amount">Amount ($)</label>
+          <input type="number" id="send-amount" class="form-input" placeholder="0.00" step="0.01" min="0.01" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;" id="send-money-submit-btn">Execute Transfer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Transaction Statement Modal -->
+  <div class="modal-overlay" id="statement-modal">
+    <div class="modal-card glass-panel" style="max-width: 580px; max-height: 85vh;">
+      <button class="modal-close" id="statement-modal-close">×</button>
+      <h3>Supermoney Wallet Statement</h3>
+      <div class="statement-table-wrapper" id="statement-table-container">
+        <!-- Ledgers lists loaded dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Send Gift Card Modal -->
+  <div class="modal-overlay" id="giftcard-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="giftcard-modal-close">×</button>
+      <h3>🎁 Send Digital Gift Card</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem;">Purchase a gift card to surprise a member with wallet funds + bonus coins!</p>
+      
+      <form id="giftcard-form">
+        <div class="form-group">
+          <label class="form-label" for="gift-recipient">Recipient Username</label>
+          <input type="text" id="gift-recipient" class="form-input" placeholder="Enter recipient username" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="gift-amount">Gift Value ($)</label>
+          <input type="number" id="gift-amount" class="form-input" placeholder="0.00" step="1" min="1" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;" id="giftcard-submit-btn">Purchase & Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Collaborative Playlist Modal -->
+  <div class="modal-overlay" id="create-playlist-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="create-playlist-modal-close">×</button>
+      <h3>🎵 Create Collaborative Playlist</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem;">Create a public playlist that any SocialVerse member can add tracks to.</p>
+      
+      <form id="create-playlist-form">
+        <div class="form-group">
+          <label class="form-label" for="playlist-name">Playlist Name</label>
+          <input type="text" id="playlist-name" class="form-input" placeholder="e.g. Chill Workspace Sync" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="playlist-desc">Description</label>
+          <input type="text" id="playlist-desc" class="form-input" placeholder="Explain the vibe of this playlist...">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Create Playlist</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Status Stories View Modal -->
+  <div class="modal-overlay" id="status-viewer-modal">
+    <div class="modal-card glass-panel" style="max-width: 440px; padding: 0; overflow: hidden; background: #000; border: none;">
+      <button class="modal-close" id="status-viewer-close" style="color: #fff; z-index: 10;">×</button>
+      
+      <div class="status-progress-bar">
+        <div class="status-progress-fill" id="status-progress-fill"></div>
+      </div>
+      
+      <div style="height: 480px; width: 100%; display: flex; align-items: center; justify-content: center; position: relative;">
+        <img id="status-viewer-img" style="width: 100%; height: 100%; object-fit: contain;" src="" alt="Status Media">
+        <div class="status-viewer-caption" id="status-viewer-caption">Caption text here</div>
+      </div>
+      
+      <div style="padding: 1.25rem; color: #fff; background: rgba(0,0,0,0.8); text-align: center;">
+        <strong id="status-viewer-username">@username</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post comments Modal -->
+  <div class="modal-overlay" id="comments-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="comments-modal-close">×</button>
+      <h3>Comments</h3>
+      <div class="comments-list-wrapper" id="comments-list-container">
+        <!-- Comments bubbles -->
+      </div>
+      <div class="modal-footer">
+        <form id="add-comment-form" style="display: flex; gap: 0.5rem; width: 100%;">
+          <input type="hidden" id="comments-modal-post-id">
+          <input type="hidden" id="comments-modal-parent-id"> <!-- Nesting support -->
+          <input type="text" id="comment-input-field" class="form-input" placeholder="Write a comment..." required>
+          <button type="submit" class="btn btn-primary">Reply</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Status Story Modal -->
+  <div class="modal-overlay" id="add-status-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="add-status-modal-close">×</button>
+      <h3>Post Status Story</h3>
+      <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.5rem;">Add a disappearing status image active for 24 hours.</p>
+      
+      <form id="add-status-form">
+        <div class="form-group">
+          <label class="form-label" for="status-media-url">Status Image URL</label>
+          <input type="text" id="status-media-url" class="form-input" placeholder="e.g. https://picsum.photos/400/600" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="status-caption">Caption</label>
+          <input type="text" id="status-caption" class="form-input" placeholder="Type caption..." required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Share Status</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Group Chat Modal -->
+  <div class="modal-overlay" id="create-group-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="create-group-modal-close">×</button>
+      <h3>Create Discord Group / Channel</h3>
+      <form id="create-group-form">
+        <div class="form-group">
+          <label class="form-label" for="group-name">Group Name</label>
+          <input type="text" id="group-name" class="form-input" placeholder="e.g. coders-lounge" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="group-desc">Description</label>
+          <input type="text" id="group-desc" class="form-input" placeholder="Vibe description...">
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="group-is-channel"> WhatsApp Announcement Channel (Only Admin Posts)</label>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Create Community</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Chat Attachment Picker Modal -->
+  <div class="modal-overlay" id="chat-attachment-modal">
+    <div class="modal-card glass-panel">
+      <button class="modal-close" id="chat-attachment-close">×</button>
+      <h3>Share File / Location</h3>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+        <button class="btn btn-secondary chat-attach-option" data-type="DOCUMENT" onclick="attachChatFile('Doc', 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf')">📄 Document PDF</button>
+        <button class="btn btn-secondary chat-attach-option" data-type="IMAGE" onclick="attachChatFile('Image', 'https://picsum.photos/400/300')">🖼️ Camera Photo</button>
+        <button class="btn btn-secondary chat-attach-option" data-type="LOCATION" onclick="attachChatFile('Location', 'https://maps.google.com/?q=28.6139,77.2090')">📍 Current Location</button>
+        <button class="btn btn-secondary chat-attach-option" data-type="CONTACT" onclick="attachChatFile('Contact', '@sumit_kumar')">👤 Contact Info</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit LinkedIn Profile Modal -->
+  <div class="modal-overlay" id="edit-profile-modal">
+    <div class="modal-card glass-panel" style="max-height: 90vh; overflow-y: auto;">
+      <button class="modal-close" id="edit-profile-close">×</button>
+      <h3>Update Professional Profile</h3>
+      <form id="edit-profile-form" style="margin-top: 1rem;">
+        <div class="form-group">
+          <label class="form-label">Cover Photo URL</label>
+          <input type="text" id="edit-profile-cover" class="form-input" placeholder="https://picsum.photos/1200/400">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Skills (Comma-separated)</label>
+          <input type="text" id="edit-profile-skills" class="form-input" placeholder="React, Node.js, Python, CSS">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location</label>
+          <input type="text" id="edit-profile-location" class="form-input" placeholder="New Delhi, India">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bio</label>
+          <textarea id="edit-profile-bio" class="form-input" rows="2"></textarea>
+        </div>
+        
+        <!-- Serialized placeholders for simpler inputs -->
+        <h4 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">LinkedIn Education Milestone</h4>
+        <div class="form-group">
+          <input type="text" id="edit-profile-school" class="form-input" placeholder="University Name">
+          <input type="text" id="edit-profile-degree" class="form-input" style="margin-top:0.25rem;" placeholder="Degree Description">
+        </div>
+
+        <h4 style="margin-top: 1.5rem; margin-bottom: 0.5rem;">LinkedIn Work Milestones</h4>
+        <div class="form-group">
+          <input type="text" id="edit-profile-company" class="form-input" placeholder="Company Name">
+          <input type="text" id="edit-profile-role" class="form-input" style="margin-top:0.25rem;" placeholder="Role Title">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Save Milestones</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Client-side SPA Application Core Scripts -->
+  <script src="../src/js/api.js"></script>
+  <script src="../src/js/state.js"></script>
+  <!-- Components code -->
+  <script src="../src/js/components/post.js"></script>
+  <script src="../src/js/components/chat.js"></script>
+  <script src="../src/js/components/profile.js"></script>
+  <script src="../src/js/components/spotify.js"></script>
+  <script src="../src/js/components/ai.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>

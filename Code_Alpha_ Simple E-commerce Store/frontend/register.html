@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Aura Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Inline additions specific to password strength meter */
+    .strength-meter-bar {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+      margin-top: 0.5rem;
+      overflow: hidden;
+      display: flex;
+    }
+    .strength-fill {
+      height: 100%;
+      width: 0;
+      transition: all 0.3s ease;
+      background: var(--danger-color);
+    }
+    .strength-text {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      display: block;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Shop</a>
+        <a href="login.html" class="btn btn-secondary">Log In</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Register Form Container -->
+  <main class="auth-layout animate-fade">
+    <div class="glass-panel auth-card animate-slide-up">
+      <h1 class="auth-title">Create Account</h1>
+      <p class="auth-subtitle">Join Aura Shop to explore luxury listings and track order deliveries.</p>
+      
+      <form id="register-form">
+        <div class="form-group">
+          <label class="form-label" for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" class="form-input" placeholder="John Doe" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" class="form-input" placeholder="name@domain.com" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Password</label>
+          <input type="password" id="reg-password" class="form-input" placeholder="••••••••" required>
+          <!-- Strength Indicator -->
+          <div class="strength-meter-bar">
+            <div id="strength-fill-bar" class="strength-fill"></div>
+          </div>
+          <span id="strength-text-label" class="strength-text">Password strength: Empty</span>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="reg-confirm">Confirm Password</label>
+          <input type="password" id="reg-confirm" class="form-input" placeholder="••••••••" required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-large" style="width: 100%;">
+          Create Account
+        </button>
+      </form>
+      
+      <div class="auth-footer">
+        <p>Already have an account? <a href="login.html">Log In Here</a></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    const passwordInput = document.getElementById('reg-password');
+    const strengthFill = document.getElementById('strength-fill-bar');
+    const strengthLabel = document.getElementById('strength-text-label');
+
+    // Password strength verification
+    passwordInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      let score = 0;
+      
+      if (!val) {
+        strengthFill.style.width = '0%';
+        strengthLabel.textContent = 'Password strength: Empty';
+        return;
+      }
+
+      if (val.length >= 6) score += 20;
+      if (val.length >= 10) score += 15;
+      if (/[a-z]/.test(val)) score += 15;
+      if (/[A-Z]/.test(val)) score += 15;
+      if (/[0-9]/.test(val)) score += 15;
+      if (/[^A-Za-z0-9]/.test(val)) score += 20;
+
+      strengthFill.style.width = score + '%';
+
+      if (score < 40) {
+        strengthFill.style.backgroundColor = 'var(--danger-color)';
+        strengthLabel.textContent = 'Password strength: Weak';
+      } else if (score < 75) {
+        strengthFill.style.backgroundColor = 'var(--warning-color)';
+        strengthLabel.textContent = 'Password strength: Medium';
+      } else {
+        strengthFill.style.backgroundColor = 'var(--success-color)';
+        strengthLabel.textContent = 'Password strength: Strong';
+      }
+    });
+
+    // Form registration submit handler
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = passwordInput.value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      // 1. Valids
+      if (password.length < 6) {
+        showToast('Password must be at least 6 characters.', 'warning');
+        return;
+      }
+
+      if (password !== confirm) {
+        showToast('Passwords do not match. Please verify.', 'error');
+        return;
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Registering User...';
+
+      try {
+        await apiRequest('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ name, email, password })
+        });
+
+        showToast('Account registered successfully!');
+        
+        // Handle redirect if exists, otherwise home index
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUrl = urlParams.get('redirect');
+        
+        setTimeout(() => {
+          window.location.href = redirectUrl ? decodeURIComponent(redirectUrl) : 'index.html';
+        }, 1200);
+
+      } catch (err) {
+        showToast(err.message, 'error');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Account';
+      }
+    });
+
+    // Check auth status
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await checkAuth();
+      if (user) {
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
+</html>

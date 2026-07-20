@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aura Shop - Premium E-commerce Store</title>
+  <meta name="description" content="Discover premium electronics, apparel, accessories, and home items with modern aesthetics at Aura Shop.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Premium Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+
+      <!-- Search Bar -->
+      <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" class="search-input" placeholder="Search products...">
+      </div>
+
+      <!-- Actions -->
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link active">Shop</a>
+        
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-btn">
+            🛒
+            <span class="cart-count" id="cart-badge-count" style="display: none;">0</span>
+          </a>
+          
+          <div id="nav-user-actions">
+            <!-- Populated dynamically by api.js -->
+            <a href="login.html" class="nav-link">Log In</a>
+            <a href="register.html" class="btn btn-primary">Sign Up</a>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero animate-fade">
+    <div class="container hero-content">
+      <div class="hero-tag">Summer Collection 2026</div>
+      <h1 class="hero-title">Elevate Your Lifestyle<br>with <span>Aura Moderns</span></h1>
+      <p class="hero-subtitle">Immerse yourself in a curated collection of ultra-premium electronics, apparel, lifestyle accessories, and home objects crafted for standard design seekers.</p>
+    </div>
+  </section>
+
+  <!-- Store Layout Container -->
+  <main class="container">
+    <div class="shop-layout">
+      
+      <!-- Sidebar Filters -->
+      <aside class="filter-panel glass-panel animate-slide-up">
+        <div class="filter-title">
+          <h3>Filters</h3>
+          <span style="font-size: 0.8rem; color: var(--text-muted); cursor: pointer;" id="clear-filters-btn">Clear All</span>
+        </div>
+        
+        <div class="filter-group">
+          <h4>Categories</h4>
+          <ul class="category-list" id="category-list">
+            <li class="category-item active" data-category="">
+              <span>All Products</span>
+            </li>
+            <li class="category-item" data-category="Electronics">
+              <span>Electronics</span>
+            </li>
+            <li class="category-item" data-category="Apparel">
+              <span>Apparel</span>
+            </li>
+            <li class="category-item" data-category="Accessories">
+              <span>Accessories</span>
+            </li>
+            <li class="category-item" data-category="Home">
+              <span>Home Decor</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Products Content area -->
+      <div class="shop-content">
+        
+        <!-- Toolbar -->
+        <div class="shop-toolbar glass-panel animate-slide-up">
+          <span class="results-count" id="results-count-text">Loading items...</span>
+          <select id="sort-select" class="sort-select">
+            <option value="featured">Sort: Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Alphabetical: A-Z</option>
+          </select>
+        </div>
+
+        <!-- Grid Container -->
+        <div class="product-grid" id="product-grid">
+          <!-- Skeletons render here first, then get replaced by actual products -->
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-text"></div>
+            <div class="skeleton-text short"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-text"></div>
+            <div class="skeleton-text short"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-text"></div>
+            <div class="skeleton-text short"></div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    let productsList = [];
+    let currentCategory = "";
+    let currentSearch = "";
+
+    // Fetch and Render Products
+    async function loadProducts() {
+      const grid = document.getElementById('product-grid');
+      const countText = document.getElementById('results-count-text');
+      
+      // Render loading skeletons
+      grid.innerHTML = `
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+      `;
+
+      try {
+        let endpoint = '/api/products';
+        const params = [];
+        if (currentSearch) params.push(`search=${encodeURIComponent(currentSearch)}`);
+        if (currentCategory) params.push(`category=${encodeURIComponent(currentCategory)}`);
+        
+        if (params.length > 0) {
+          endpoint += `?${params.join('&')}`;
+        }
+
+        productsList = await apiRequest(endpoint);
+        sortAndRenderProducts();
+      } catch (err) {
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--danger-color); padding: 3rem;">Failed to load products: ${err.message}</div>`;
+        countText.textContent = "Error loading products";
+      }
+    }
+
+    // Sort and Render implementation
+    function sortAndRenderProducts() {
+      const grid = document.getElementById('product-grid');
+      const countText = document.getElementById('results-count-text');
+      const sortType = document.getElementById('sort-select').value;
+      
+      let sortedList = [...productsList];
+      
+      if (sortType === 'price-asc') {
+        sortedList.sort((a, b) => a.price - b.price);
+      } else if (sortType === 'price-desc') {
+        sortedList.sort((a, b) => b.price - a.price);
+      } else if (sortType === 'name-asc') {
+        sortedList.sort((a, b) => a.name.localeCompare(b.name));
+      }
+
+      countText.textContent = `${sortedList.length} product${sortedList.length === 1 ? '' : 's'} found`;
+
+      if (sortedList.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 4rem; color: var(--text-muted); font-size: 1.1rem;">No products match your criteria. Try adjusting filters or searches!</div>`;
+        return;
+      }
+
+      grid.innerHTML = sortedList.map((p, idx) => {
+        const isOutOfStock = p.stock === 0;
+        
+        // Stars calculation (mock rating, review average computed on server side if available)
+        const rating = 4.5; // default average star rating
+        const fullStars = Math.floor(rating);
+        const halfStar = rating % 1 >= 0.5 ? '⭐' : '';
+        const starHTML = '⭐'.repeat(fullStars) + halfStar;
+
+        return `
+          <div class="glass-card product-card animate-slide-up" style="animation-delay: ${idx * 0.05}s">
+            <a href="product.html?id=${p.id}" class="product-img-wrapper">
+              <img src="${p.image}" alt="${p.name}" class="product-img" loading="lazy">
+              ${p.stock <= 5 && p.stock > 0 ? `<span class="product-badge">Only ${p.stock} Left</span>` : ''}
+              ${isOutOfStock ? `<span class="product-badge" style="background: var(--danger-color); box-shadow: none;">Out of Stock</span>` : ''}
+            </a>
+            
+            <div class="product-info">
+              <span class="product-cat">${p.category}</span>
+              <a href="product.html?id=${p.id}">
+                <h3 class="product-name">${p.name}</h3>
+              </a>
+              
+              <div class="rating-stars">
+                ${starHTML}
+                <span class="rating-text">4.5</span>
+              </div>
+              
+              <div class="product-footer">
+                <span class="product-price">${formatPrice(p.price)}</span>
+                ${isOutOfStock ? 
+                  `<span class="product-stock-out">Sold Out</span>` : 
+                  `<button class="btn btn-outline-primary" onclick="addToCart(event, ${p.id})">Add to Cart</button>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Add to Cart handler
+    async function addToCart(e, productId) {
+      e.preventDefault();
+      e.stopPropagation();
+      
+      const btn = e.target;
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Adding...";
+      
+      try {
+        await apiRequest('/api/cart', {
+          method: 'POST',
+          body: JSON.stringify({ productId, quantity: 1 })
+        });
+        
+        showToast('Product added to shopping cart!');
+        updateNavbar(); // refresh badge count
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    // Bind Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProducts();
+
+      // Category filter clicks
+      const catItems = document.querySelectorAll('.category-item');
+      catItems.forEach(item => {
+        item.addEventListener('click', () => {
+          catItems.forEach(i => i.classList.remove('active'));
+          item.classList.add('active');
+          currentCategory = item.dataset.category;
+          loadProducts();
+        });
+      });
+
+      // Clear filters
+      document.getElementById('clear-filters-btn').addEventListener('click', () => {
+        catItems.forEach(i => i.classList.remove('active'));
+        catItems[0].classList.add('active');
+        currentCategory = "";
+        currentSearch = "";
+        document.getElementById('search-input').value = "";
+        loadProducts();
+      });
+
+      // Search typing input (with keyup delay / submit)
+      let searchTimeout;
+      const searchInput = document.getElementById('search-input');
+      searchInput.addEventListener('input', (e) => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+          currentSearch = e.target.value;
+          loadProducts();
+        }, 400); // 400ms debounce
+      });
+
+      // Sorting dropdown selection
+      document.getElementById('sort-select').addEventListener('change', sortAndRenderProducts);
+    });
+  </script>
+</body>
+</html>

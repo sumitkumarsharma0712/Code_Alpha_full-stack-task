@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aura Hybrid - Authentication</title>
+  <link rel="stylesheet" href="../src/css/main.css">
+  <style>
+    .auth-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 60%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 3rem;
+    }
+    .auth-toggle {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .auth-toggle span {
+      color: var(--primary-color);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-toggle span:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="auth-container">
+    
+    <!-- Sign In Panel Card -->
+    <div class="glass-panel auth-card animate-slide-up" id="signin-card">
+      <div style="text-align: center; margin-bottom: 2.5rem;">
+        <h2 style="font-size: 2rem; font-family: 'Outfit'; background: var(--primary-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">AURA.HYBRID</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">Log in to access your Feed, Chat, and Wallet ecosystem.</p>
+      </div>
+
+      <form id="signin-form">
+        <div class="form-group">
+          <label class="form-label" for="signin-email">Email Address</label>
+          <input type="email" id="signin-email" class="form-input" placeholder="name@domain.com" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="signin-password">Password</label>
+          <input type="password" id="signin-password" class="form-input" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">Sign In Securely</button>
+      </form>
+
+      <div class="auth-toggle">
+        Don't have an account? <span onclick="toggleAuthMode('signup')">Create Account</span>
+      </div>
+    </div>
+
+    <!-- Sign Up Panel Card -->
+    <div class="glass-panel auth-card animate-slide-up" id="signup-card" style="display: none;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 style="font-size: 2rem; font-family: 'Outfit'; background: var(--primary-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">Join Aura Connect</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">Register to start sharing visual posts, chatting live, and transferring P2P funds.</p>
+      </div>
+
+      <form id="signup-form">
+        <div class="form-group">
+          <label class="form-label" for="signup-username">Username</label>
+          <input type="text" id="signup-username" class="form-input" placeholder="e.g. creative_mind" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="signup-email">Email Address</label>
+          <input type="email" id="signup-email" class="form-input" placeholder="name@domain.com" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="signup-password">Password</label>
+          <input type="password" id="signup-password" class="form-input" placeholder="••••••••" required>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 2rem;">
+          <label class="form-label" for="signup-bio">Bio (Optional)</label>
+          <textarea id="signup-bio" class="form-input" placeholder="Tell the network about yourself..." rows="2"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem;">Create Account</button>
+      </form>
+
+      <div class="auth-toggle">
+        Already have an account? <span onclick="toggleAuthMode('signin')">Sign In Here</span>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="../src/js/api.js"></script>
+  <script>
+    function toggleAuthMode(mode) {
+      const signin = document.getElementById('signin-card');
+      const signup = document.getElementById('signup-card');
+      
+      if (mode === 'signup') {
+        signin.style.display = 'none';
+        signup.style.display = 'block';
+      } else {
+        signup.style.display = 'none';
+        signin.style.display = 'block';
+      }
+    }
+
+    const API_URL = '';
+
+    // Handle signup
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const username = document.getElementById('signup-username').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const bio = document.getElementById('signup-bio').value.trim();
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = 'Creating Account...';
+
+      try {
+        const response = await fetch(`${API_URL}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ username, email, password, bio })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || 'Registration failed.');
+        }
+
+        window.location.href = 'index.html';
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    });
+
+    // Handle signin
+    document.getElementById('signin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const email = document.getElementById('signin-email').value.trim();
+      const password = document.getElementById('signin-password').value;
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = 'Authenticating...';
+
+      try {
+        const response = await fetch(`${API_URL}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, password })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.error || 'Authentication failed.');
+        }
+
+        window.location.href = 'index.html';
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
+        btn.textContent = 'Sign In Securely';
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/auth/me`, {
+          credentials: 'include'
+        });
+        if (response.ok) {
+          window.location.href = 'index.html';
+        }
+      } catch (err) {
+        // Not logged in, stay on auth screen
+      }
+    });
+  </script>
+</body>
+</html>

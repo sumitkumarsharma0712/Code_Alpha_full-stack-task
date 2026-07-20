@@ -1,0 +1,26 @@
+[
+  {
+    "roomId": "room_9_10",
+    "senderId": 10,
+    "receiverId": 9,
+    "text": "Hey Charlie! Just tipped your post and loved it!",
+    "status": "READ",
+    "timestamp": "2026-07-12T18:23:55.506Z"
+  },
+  {
+    "roomId": "room_1_2",
+    "senderId": 2,
+    "receiverId": 1,
+    "text": "Hey Jack! Did you receive the $50 tip and $150 transfer?",
+    "status": "SENT",
+    "timestamp": "2026-07-12T18:37:46.099Z"
+  },
+  {
+    "roomId": "room_1_2",
+    "senderId": 1,
+    "receiverId": 2,
+    "text": "Yes! Thank you so much.",
+    "status": "SENT",
+    "timestamp": "2026-07-12T18:38:41.003Z"
+  }
+]

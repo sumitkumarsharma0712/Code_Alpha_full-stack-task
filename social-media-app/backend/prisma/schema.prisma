@@ -1,0 +1,196 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             Int                 @id @default(autoincrement())
+  username       String              @unique
+  email          String              @unique
+  passwordHash   String
+  walletBalance  Float               @default(1000.0)
+  coins          Int                 @default(100)
+  rewardPoints   Int                 @default(50)
+  isPremium      Boolean             @default(false)
+  bio            String?
+  avatarUrl      String?
+  coverPhoto     String?
+  skills         String?             // Comma-separated tags
+  location       String?
+  education      String?             // Serialized JSON
+  workExperience String?             // Serialized JSON
+  profileMusicId Int?                // Favorite track ID
+  verified       Boolean             @default(false)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  
+  posts          Post[]
+  comments       Comment[]
+  likes          Like[]
+  sentTx         WalletTransaction[] @relation("SentTx")
+  receivedTx     WalletTransaction[] @relation("ReceivedTx")
+  refreshTokens  RefreshToken[]
+}
+
+model Post {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaUrl    String?
+  caption     String
+  type        String    // "TEXT", "IMAGE", "VIDEO", "AUDIO", "POLL", "CAROUSEL", "REEL", "STORY", "EVENT"
+  visibility  String    @default("PUBLIC") // "PUBLIC" or "PRIVATE"
+  pollOptions String?   // Serialized JSON array e.g. ["Yes", "No"]
+  pollVotes   String?   // Serialized JSON array of vote counts e.g. [0, 0]
+  musicId     Int?      // Spotify track ID attached to post
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  likes       Like[]
+  comments    Comment[]
+}
+
+model Like {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  postId    Int
+  type      String   @default("LIKE") // "LIKE", "LOVE", "LAUGH", "ANGRY"
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+}
+
+model Comment {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  postId    Int
+  content   String
+  parentId  Int?      // Self-relation for nested replies
+  createdAt DateTime  @default(now())
+  
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+}
+
+model CommentLike {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  commentId Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, commentId])
+}
+
+model Bookmark {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  postId    Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+}
+
+model Follow {
+  id          Int @id @default(autoincrement())
+  followerId  Int
+  followingId Int
+
+  @@unique([followerId, followingId])
+}
+
+model WalletTransaction {
+  id         Int      @id @default(autoincrement())
+  senderId   Int
+  receiverId Int
+  amount     Float
+  type       String   // "P2P_TRANSFER", "POST_TIPPING", "PREMIUM_SUB"
+  status     String   // "SUCCESS" or "FAILED"
+  createdAt  DateTime @default(now())
+  
+  sender     User     @relation("SentTx", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceivedTx", fields: [receiverId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ChatMessage {
+  id           Int       @id @default(autoincrement())
+  roomId       String
+  senderId     Int
+  receiverId   Int
+  text         String
+  type         String    @default("TEXT") // "TEXT", "IMAGE", "VIDEO", "DOCUMENT", "LOCATION", "CONTACT", "AUDIO"
+  mediaUrl     String?
+  status       String    @default("SENT") // "SENT", "DELIVERED", "READ"
+  disappearsAt DateTime? // Expiration date for WhatsApp disappearing messages
+  createdAt    DateTime  @default(now())
+}
+
+model GroupChat {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  avatarUrl   String?
+  creatorId   Int
+  membersList String   // Comma-separated User IDs
+  isChannel   Boolean  @default(false) // WhatsApp Channel style (only admins post)
+  createdAt   DateTime @default(now())
+}
+
+model GroupChatMessage {
+  id         Int      @id @default(autoincrement())
+  groupId    Int
+  senderId   Int
+  senderName String
+  text       String
+  createdAt  DateTime @default(now())
+}
+
+model MusicTrack {
+  id        Int      @id @default(autoincrement())
+  title     String
+  artist    String
+  album     String?
+  duration  Int      // in seconds
+  coverUrl  String?
+  audioUrl  String
+  createdAt DateTime @default(now())
+}
+
+model Playlist {
+  id            Int      @id @default(autoincrement())
+  name          String
+  description   String?
+  creatorId     Int
+  collaborative Boolean  @default(false)
+  tracks        String   // Comma-separated track IDs e.g. "1,2,3"
+  createdAt     DateTime @default(now())
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  userId     Int      // Recipient User ID
+  senderId   Int      // Actor User ID
+  senderName String
+  postId     Int?
+  type       String   // "LIKE", "COMMENT", "MENTION", "FOLLOW", "PAYMENT", "SYSTEM"
+  text       String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}

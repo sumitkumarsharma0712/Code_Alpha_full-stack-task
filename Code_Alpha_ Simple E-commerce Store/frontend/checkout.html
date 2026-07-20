@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout - Aura Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Shop</a>
+        
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-btn">
+            🛒
+            <span class="cart-count" id="cart-badge-count" style="display: none;">0</span>
+          </a>
+          
+          <div id="nav-user-actions">
+            <a href="login.html" class="nav-link">Log In</a>
+            <a href="register.html" class="btn btn-primary">Sign Up</a>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Checkout Content -->
+  <main class="container">
+    
+    <!-- Outer Form container -->
+    <div class="checkout-layout animate-fade" id="checkout-layout-wrapper" style="display: none;">
+      
+      <!-- Left side Forms -->
+      <div class="checkout-form-panel">
+        
+        <!-- Shipping Address Card -->
+        <section class="glass-panel" style="padding: 2.5rem; margin-bottom: 2rem;">
+          <h2 style="margin-bottom: 1.5rem;">Shipping Details</h2>
+          <form id="shipping-form">
+            <div class="form-group">
+              <label class="form-label" for="ship-name">Full Name</label>
+              <input type="text" id="ship-name" class="form-input" placeholder="John Doe" required>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="ship-address">Street Address</label>
+              <input type="text" id="ship-address" class="form-input" placeholder="123 Aura Blvd, Apt 4B" required>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem;">
+              <div class="form-group">
+                <label class="form-label" for="ship-city">City</label>
+                <input type="text" id="ship-city" class="form-input" placeholder="San Francisco" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ship-state">State</label>
+                <input type="text" id="ship-state" class="form-input" placeholder="CA" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ship-zip">ZIP Code</label>
+                <input type="text" id="ship-zip" class="form-input" placeholder="94103" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ship-phone">Phone Number</label>
+              <input type="tel" id="ship-phone" class="form-input" placeholder="+1 (555) 019-2834" required>
+            </div>
+          </form>
+        </section>
+
+        <!-- Payment Details Card -->
+        <section class="glass-panel" style="padding: 2.5rem;">
+          <h2 style="margin-bottom: 1.5rem;">Payment Method</h2>
+          
+          <div class="payment-selector">
+            <div class="payment-option active" id="pay-card-tab" onclick="selectPaymentMethod('card')">
+              <span style="font-size: 1.5rem;">💳</span>
+              <strong>Credit/Debit Card</strong>
+            </div>
+            <div class="payment-option" id="pay-upi-tab" onclick="selectPaymentMethod('upi')">
+              <span style="font-size: 1.5rem;">📱</span>
+              <strong>UPI / QR Code</strong>
+            </div>
+          </div>
+
+          <!-- Card Payment Section -->
+          <div id="payment-card-section">
+            
+            <!-- Dynamic interactive card preview -->
+            <div class="card-preview-wrapper">
+              <div class="card-preview" id="card-preview-element">
+                <!-- Front Face -->
+                <div class="card-front">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div class="card-chip"></div>
+                    <div class="card-logo">AURA</div>
+                  </div>
+                  <div class="card-number-display" id="preview-card-number">•••• •••• •••• ••••</div>
+                  <div class="card-details-row">
+                    <div>
+                      <div class="card-label">Card Holder</div>
+                      <div class="card-value" id="preview-card-holder">Your Name</div>
+                    </div>
+                    <div>
+                      <div class="card-label">Expires</div>
+                      <div class="card-value" id="preview-card-expiry">MM/YY</div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Back Face -->
+                <div class="card-back">
+                  <div class="card-stripe"></div>
+                  <div class="card-signature-area">
+                    <div class="card-label">Authorized Signature</div>
+                    <div class="card-signature-bar">
+                      <span class="card-cvv-display" id="preview-card-cvv">•••</span>
+                    </div>
+                  </div>
+                  <div style="text-align: right; font-size: 0.6rem; color: var(--text-muted); margin-top: 1rem;">
+                    Aura Shop Mock Secure System
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stripe Card Elements Form -->
+            <form id="card-form">
+              <div class="form-group">
+                <label class="form-label" for="card-holder-input">Cardholder Name</label>
+                <input type="text" id="card-holder-input" class="form-input" placeholder="JOHN DOE" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Card Details</label>
+                <div id="stripe-card-element" class="form-input" style="padding: 0.85rem; min-height: 44px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); border-radius: var(--radius-sm); display: flex; align-items: center;"></div>
+                <div id="card-errors" role="alert" style="color: var(--danger-color); font-size: 0.82rem; margin-top: 0.5rem; font-weight: 500;"></div>
+              </div>
+            </form>
+          </div>
+
+          <!-- UPI/QR QR Scanner Mock Section -->
+          <div id="payment-upi-section" style="display: none;">
+            <div class="qr-container">
+              <div class="qr-code">
+                <!-- Google QR code API rendering generic payment text -->
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=aura@mockbank%26pn=AuraShop%26am=199.99" alt="Mock UPI QR Code">
+              </div>
+              <p style="font-weight: 600;">Scan QR code with any UPI app</p>
+              <p style="color: var(--text-muted); font-size: 0.88rem;">Once scanned, verify transaction on your phone, then click "Complete Checkout" below to finalize.</p>
+            </div>
+          </div>
+
+        </section>
+      </div>
+
+      <!-- Right side Cart Totals & Review -->
+      <div class="checkout-summary-panel">
+        <div class="glass-panel" style="padding: 2rem; position: sticky; top: 100px;">
+          <h3 class="summary-title">Your Order</h3>
+          
+          <!-- Products review list -->
+          <div style="display: flex; flex-direction: column; gap: 1rem; max-height: 250px; overflow-y: auto; margin-bottom: 1.5rem; padding-right: 0.5rem;" id="checkout-items-review">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="check-subtotal">$0.00</span>
+          </div>
+          <div class="summary-row">
+            <span>Shipping</span>
+            <span id="check-shipping">$0.00</span>
+          </div>
+          <div class="summary-row">
+            <span>Estimated Tax</span>
+            <span id="check-tax">$0.00</span>
+          </div>
+          
+          <div class="summary-row total">
+            <span>Total Amount</span>
+            <span id="check-total">$0.00</span>
+          </div>
+
+          <button onclick="handlePlaceOrder()" class="btn btn-primary btn-large" style="width: 100%; margin-top: 1.5rem; letter-spacing: 0.02em;">
+            Complete Checkout
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Login reminder overlay (if guest tries to checkout) -->
+    <div id="guest-blocker-container" class="glass-panel animate-slide-up" style="max-width: 500px; margin: 6rem auto; padding: 3rem; text-align: center; display: none;">
+      <span style="font-size: 3.5rem;">🔒</span>
+      <h2 style="margin-top: 1rem;">Authentication Required</h2>
+      <p style="color: var(--text-muted); margin: 1rem 0 2rem;">You need to log in or create an account to process your checkout and secure your order.</p>
+      <div style="display: flex; gap: 1rem; justify-content: center;">
+        <a id="blocker-login-link" href="#" class="btn btn-primary">Log In Now</a>
+        <a href="register.html" class="btn btn-secondary">Create Account</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Checkout Full Screen Overlay Loader -->
+  <div class="checkout-modal" id="checkout-loader-modal">
+    <div class="modal-content-loader glass-panel">
+      <!-- Spinner -->
+      <div class="loading-ring" id="modal-spinner">
+        <div></div><div></div><div></div><div></div>
+      </div>
+      
+      <!-- Big green checkmark -->
+      <div class="success-checkmark" id="modal-success-checkmark">
+        ✓
+      </div>
+
+      <h2 id="modal-title-text" style="margin-bottom: 0.5rem;">Processing Transaction</h2>
+      <p id="modal-desc-text" style="color: var(--text-muted); font-size: 0.9rem;">Please secure your connection. Do not refresh or exit.</p>
+
+      <div class="step-list">
+        <div class="step-item" id="step-1">
+          <div class="step-dot"></div>
+          <span>Verifying product stock levels</span>
+        </div>
+        <div class="step-item" id="step-2">
+          <div class="step-dot"></div>
+          <span>Locking orders in database</span>
+        </div>
+        <div class="step-item" id="step-3">
+          <div class="step-dot"></div>
+          <span>Updating warehouse stock inventory</span>
+        </div>
+        <div class="step-item" id="step-4">
+          <div class="step-dot"></div>
+          <span>Processing secure payment credit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    let checkoutCart = [];
+    let selectedPayment = 'card';
+    let stripeInstance = null;
+    let stripeCardElement = null;
+    let clientSecret = null;
+
+    // Verify session and load checkout details
+    async function initCheckout() {
+      const guestContainer = document.getElementById('guest-blocker-container');
+      const checkoutContainer = document.getElementById('checkout-layout-wrapper');
+
+      await checkAuth();
+
+      if (!currentUser) {
+        // Show login required view
+        document.getElementById('blocker-login-link').href = `login.html?redirect=${encodeURIComponent(window.location.href)}`;
+        guestContainer.style.display = 'block';
+        checkoutContainer.style.display = 'none';
+        return;
+      }
+
+      try {
+        checkoutCart = await apiRequest('/api/cart');
+        
+        if (checkoutCart.length === 0) {
+          showToast('Your cart is empty! Redirecting to shop...', 'warning');
+          setTimeout(() => window.location.href = 'index.html', 1500);
+          return;
+        }
+
+        guestContainer.style.display = 'none';
+        checkoutContainer.style.display = 'grid';
+        
+        renderCheckoutSummary();
+        await setupStripeElements();
+      } catch (err) {
+        showToast('Error loading checkout items: ' + err.message, 'error');
+      }
+    }
+
+    // Render summary sidebar
+    function renderCheckoutSummary() {
+      const listReview = document.getElementById('checkout-items-review');
+      
+      listReview.innerHTML = checkoutCart.map(item => {
+        const p = item.product;
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <img src="${p.image}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px;" alt="${p.name}">
+              <div>
+                <h4 style="font-size: 0.88rem; font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.name}</h4>
+                <span style="font-size: 0.78rem; color: var(--text-muted);">Qty: ${item.quantity} x ${formatPrice(p.price)}</span>
+              </div>
+            </div>
+            <strong style="font-size: 0.92rem; font-family: 'Outfit';">${formatPrice(p.price * item.quantity)}</strong>
+          </div>
+        `;
+      }).join('');
+
+      const subtotal = checkoutCart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+      const isFreeShipping = subtotal >= 150;
+      const shipping = isFreeShipping ? 0 : 15.00;
+      const tax = subtotal * 0.08;
+      const total = subtotal + shipping + tax;
+
+      document.getElementById('check-subtotal').textContent = formatPrice(subtotal);
+      document.getElementById('check-shipping').textContent = isFreeShipping ? 'FREE' : formatPrice(shipping);
+      document.getElementById('check-tax').textContent = formatPrice(tax);
+      document.getElementById('check-total').textContent = formatPrice(total);
+      
+      // Update QR Code API total
+      if (selectedPayment === 'upi') {
+        const qrImage = document.querySelector('#payment-upi-section img');
+        qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=aura@mockbank%26pn=AuraShop%26am=${total.toFixed(2)}`;
+      }
+    }
+
+    // Toggle Credit Card vs UPI QR code
+    function selectPaymentMethod(method) {
+      selectedPayment = method;
+      
+      const cardTab = document.getElementById('pay-card-tab');
+      const upiTab = document.getElementById('pay-upi-tab');
+      const cardSec = document.getElementById('payment-card-section');
+      const upiSec = document.getElementById('payment-upi-section');
+
+      if (method === 'card') {
+        cardTab.classList.add('active');
+        upiTab.classList.remove('active');
+        cardSec.style.display = 'block';
+        upiSec.style.display = 'none';
+      } else {
+        cardTab.classList.remove('active');
+        upiTab.classList.add('active');
+        cardSec.style.display = 'none';
+        upiSec.style.display = 'block';
+        
+        // Re-render QR code link with total price
+        renderCheckoutSummary();
+      }
+    }
+
+    // Setup Stripe Elements iframe
+    async function setupStripeElements() {
+      try {
+        const paymentDetails = await apiRequest('/api/payment/create-payment-intent', {
+          method: 'POST'
+        });
+
+        clientSecret = paymentDetails.clientSecret;
+        stripeInstance = Stripe(paymentDetails.publishableKey);
+
+        const elements = stripeInstance.elements();
+
+        const style = {
+          base: {
+            color: '#f8fafc',
+            fontFamily: '"Inter", sans-serif',
+            fontSmoothing: 'antialiased',
+            fontSize: '15px',
+            '::placeholder': {
+              color: '#94a3b8'
+            }
+          },
+          invalid: {
+            color: '#ef4444',
+            iconColor: '#ef4444'
+          }
+        };
+
+        stripeCardElement = elements.create('card', { style });
+        stripeCardElement.mount('#stripe-card-element');
+
+        stripeCardElement.on('change', (event) => {
+          const displayError = document.getElementById('card-errors');
+          if (event.error) {
+            displayError.textContent = event.error.message;
+          } else {
+            displayError.textContent = '';
+          }
+
+          // Brand change
+          const previewCardNum = document.getElementById('preview-card-number');
+          if (event.brand) {
+            previewCardNum.textContent = event.brand === 'unknown' ? '•••• •••• •••• ••••' : `${event.brand.toUpperCase()} ACTIVE`;
+          }
+        });
+
+        // Holder name event listener
+        const holderInput = document.getElementById('card-holder-input');
+        holderInput.addEventListener('input', (e) => {
+          document.getElementById('preview-card-holder').textContent = e.target.value.toUpperCase() || 'YOUR NAME';
+        });
+
+      } catch (err) {
+        console.warn('Stripe Setup Error: Stripe Elements failed to load. Falling back to local secure input form. Detail:', err.message);
+        
+        // Render fallback card fields inside the container
+        const cardContainer = document.getElementById('stripe-card-element');
+        cardContainer.style.display = 'block';
+        cardContainer.style.background = 'transparent';
+        cardContainer.style.border = 'none';
+        cardContainer.style.padding = '0';
+        
+        cardContainer.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: 1rem; width: 100%;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <input type="text" id="fallback-card-number" class="form-input" placeholder="4242 4242 4242 4242 (Stripe Test Card)" maxlength="19" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem;">
+              <input type="text" id="fallback-card-expiry" class="form-input" placeholder="MM/YY" maxlength="5" required>
+              <input type="text" id="fallback-card-cvv" class="form-input" placeholder="CVV" maxlength="3" required>
+            </div>
+          </div>
+        `;
+
+        // Wire up visual card preview for fallback inputs
+        const fallbackNum = document.getElementById('fallback-card-number');
+        const fallbackExp = document.getElementById('fallback-card-expiry');
+        const fallbackCvv = document.getElementById('fallback-card-cvv');
+        const previewCardNum = document.getElementById('preview-card-number');
+        const previewCardExp = document.getElementById('preview-card-expiry');
+        const previewCardCvv = document.getElementById('preview-card-cvv');
+        const cardPreview = document.getElementById('card-preview-element');
+
+        fallbackNum.addEventListener('input', (e) => {
+          let val = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+          let formatted = '';
+          for (let i = 0; i < val.length; i++) {
+            if (i > 0 && i % 4 === 0) formatted += ' ';
+            formatted += val[i];
+          }
+          e.target.value = formatted;
+          previewCardNum.textContent = formatted || '•••• •••• •••• ••••';
+        });
+
+        fallbackExp.addEventListener('input', (e) => {
+          let val = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+          if (val.length > 2) {
+            val = val.substring(0,2) + '/' + val.substring(2,4);
+          }
+          e.target.value = val;
+          previewCardExp.textContent = val || 'MM/YY';
+        });
+
+        fallbackCvv.addEventListener('input', (e) => {
+          const val = e.target.value.replace(/[^0-9]/gi, '');
+          e.target.value = val;
+          previewCardCvv.textContent = val || '•••';
+        });
+
+        fallbackCvv.addEventListener('focus', () => cardPreview.classList.add('flipped'));
+        fallbackCvv.addEventListener('blur', () => cardPreview.classList.remove('flipped'));
+
+        const holderInput = document.getElementById('card-holder-input');
+        holderInput.addEventListener('input', (e) => {
+          document.getElementById('preview-card-holder').textContent = e.target.value.toUpperCase() || 'YOUR NAME';
+        });
+
+        // Clear Stripe references to use simulation mode
+        stripeInstance = null;
+        stripeCardElement = null;
+
+        // Display alert message
+        const displayError = document.getElementById('card-errors');
+        displayError.innerHTML = '⚠️ Stripe Elements loaded in Demo Fallback Mode. Local testing enabled.';
+        displayError.style.color = 'var(--warning-color)';
+      }
+    }
+
+    // Submit and Place Order Flow
+    async function handlePlaceOrder() {
+      // 1. Client validations
+      const name = document.getElementById('ship-name').value;
+      const address = document.getElementById('ship-address').value;
+      const city = document.getElementById('ship-city').value;
+      const state = document.getElementById('ship-state').value;
+      const zip = document.getElementById('ship-zip').value;
+      const phone = document.getElementById('ship-phone').value;
+
+      if (!name || !address || !city || !state || !zip || !phone) {
+        showToast('Please fill out all shipping details fields.', 'warning');
+        return;
+      }
+
+      if (selectedPayment === 'card') {
+        const cHolder = document.getElementById('card-holder-input').value.trim();
+        if (!cHolder) {
+          showToast('Please fill in cardholder name.', 'warning');
+          return;
+        }
+        
+        // If Stripe is offline, validate manual inputs exist
+        if (stripeInstance === null) {
+          const fNum = document.getElementById('fallback-card-number').value;
+          const fExp = document.getElementById('fallback-card-expiry').value;
+          const fCvv = document.getElementById('fallback-card-cvv').value;
+          if (!fNum || !fExp || !fCvv) {
+            showToast('Please fill in credit card details.', 'warning');
+            return;
+          }
+        }
+      }
+
+      const modal = document.getElementById('checkout-loader-modal');
+      const step1 = document.getElementById('step-1');
+      const step2 = document.getElementById('step-2');
+      const step3 = document.getElementById('step-3');
+      const step4 = document.getElementById('step-4');
+
+      modal.classList.add('active');
+      step1.classList.add('active');
+
+      try {
+        // Step 1: Stock verification simulation
+        await delay(1000);
+        step1.classList.remove('active');
+        step1.classList.add('completed');
+        step2.classList.add('active');
+
+        // Step 2: Database reservation checking
+        await delay(800);
+        step2.classList.remove('active');
+        step2.classList.add('completed');
+        step3.classList.add('active');
+
+        // Step 3: Warehouse inventory lock simulation
+        await delay(800);
+        step3.classList.remove('active');
+        step3.classList.add('completed');
+        step4.classList.add('active');
+
+        // Step 4: Stripe Credit charge processing
+        if (selectedPayment === 'card' && stripeInstance !== null) {
+          if (!clientSecret || !stripeCardElement) {
+            throw new Error('Stripe payment processor is not initialized. Please try again.');
+          }
+
+          const cardHolderName = document.getElementById('card-holder-input').value.trim();
+
+          const stripeResult = await stripeInstance.confirmCardPayment(clientSecret, {
+            payment_method: {
+              card: stripeCardElement,
+              billing_details: {
+                name: cardHolderName,
+                phone: phone,
+                address: {
+                  line1: address,
+                  city: city,
+                  state: state,
+                  postal_code: zip
+                }
+              }
+            }
+          });
+
+          if (stripeResult.error) {
+            throw new Error(stripeResult.error.message);
+          }
+        } else {
+          // UPI or Local Fallback Card wait simulation
+          await delay(1500);
+        }
+
+        step4.classList.remove('active');
+        step4.classList.add('completed');
+
+        // Finalize: Place Order endpoint creates database entries and clears session cart
+        await apiRequest('/api/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            shippingAddress: { name, address, city, state, zip, phone },
+            paymentMethod: selectedPayment
+          })
+        });
+
+        // Finish: Success checkmark animation
+        document.getElementById('modal-spinner').style.display = 'none';
+        document.getElementById('modal-success-checkmark').style.display = 'flex';
+        document.getElementById('modal-title-text').textContent = 'Order Confirmed!';
+        document.getElementById('modal-desc-text').textContent = 'Your payment was successfully authenticated and processed via Stripe.';
+        
+        showToast('Order completed! Thank you.', 'success');
+
+        // Redirect to order history
+        setTimeout(() => {
+          window.location.href = 'admin.html';
+        }, 2200);
+
+      } catch (err) {
+        // Reset modal on failure
+        modal.classList.remove('active');
+        step1.className = 'step-item';
+        step2.className = 'step-item';
+        step3.className = 'step-item';
+        step4.className = 'step-item';
+        showToast(err.message, 'error');
+      }
+    }
+
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    document.addEventListener('DOMContentLoaded', initCheckout);
+  </script>
+</body>
+</html>

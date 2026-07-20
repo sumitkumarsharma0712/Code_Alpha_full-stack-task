@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Cart - Aura Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Shop</a>
+        
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-btn active">
+            🛒
+            <span class="cart-count" id="cart-badge-count" style="display: none;">0</span>
+          </a>
+          
+          <div id="nav-user-actions">
+            <a href="login.html" class="nav-link">Log In</a>
+            <a href="register.html" class="btn btn-primary">Sign Up</a>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Cart Container -->
+  <main class="container">
+    <div id="cart-content-wrapper">
+      
+      <!-- Loading state -->
+      <div style="text-align: center; padding: 5rem;" id="cart-loader">
+        <div class="loading-ring"><div></div><div></div><div></div><div></div></div>
+        <p style="color: var(--text-muted);">Loading your shopping cart...</p>
+      </div>
+
+      <!-- Loaded content grid -->
+      <div class="cart-layout" id="cart-layout-container" style="display: none;">
+        
+        <!-- Cart Items list -->
+        <div class="cart-items-panel" id="cart-items-list">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Checkout Sidebar -->
+        <div class="cart-summary-panel glass-panel animate-slide-up">
+          <h3 class="summary-title">Order Summary</h3>
+          
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="summary-subtotal">$0.00</span>
+          </div>
+          
+          <div class="summary-row">
+            <span>Shipping</span>
+            <span id="summary-shipping">$0.00</span>
+          </div>
+          
+          <div class="summary-row">
+            <span>Estimated Tax (8%)</span>
+            <span id="summary-tax">$0.00</span>
+          </div>
+          
+          <div class="summary-row total">
+            <span>Total</span>
+            <span id="summary-total">$0.00</span>
+          </div>
+          
+          <div style="margin: 1.5rem 0;" id="free-shipping-promo">
+            <!-- Dynamic promo banner -->
+          </div>
+
+          <button onclick="proceedToCheckout()" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+            Proceed to Checkout
+          </button>
+          
+          <a href="index.html" class="btn btn-secondary" style="width: 100%; margin-top: 0.75rem; text-align: center;">
+            Continue Shopping
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Empty Cart view -->
+      <div class="empty-cart-view glass-panel animate-slide-up" id="empty-cart-container" style="display: none;">
+        <div class="empty-cart-icon">🛒</div>
+        <h2>Your Cart is Empty</h2>
+        <p>Looks like you haven't added anything to your cart yet. Explore our premium store to find products that inspire you.</p>
+        <a href="index.html" class="btn btn-primary btn-large">Start Shopping</a>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    let cartItems = [];
+
+    // Load Cart contents
+    async function loadCart() {
+      const loader = document.getElementById('cart-loader');
+      const layout = document.getElementById('cart-layout-container');
+      const emptyView = document.getElementById('empty-cart-container');
+
+      try {
+        cartItems = await apiRequest('/api/cart');
+        loader.style.display = 'none';
+
+        if (cartItems.length === 0) {
+          layout.style.display = 'none';
+          emptyView.style.display = 'block';
+        } else {
+          emptyView.style.display = 'none';
+          layout.style.display = 'grid';
+          renderCart();
+        }
+      } catch (err) {
+        loader.style.display = 'none';
+        showToast('Failed to load cart data. ' + err.message, 'error');
+      }
+    }
+
+    // Render cart items and totals
+    function renderCart() {
+      const list = document.getElementById('cart-items-list');
+      
+      list.innerHTML = cartItems.map((item, idx) => {
+        const p = item.product;
+        const lineTotal = p.price * item.quantity;
+        
+        return `
+          <div class="glass-card cart-item animate-slide-up" style="animation-delay: ${idx * 0.05}s">
+            <img src="${p.image}" alt="${p.name}" class="cart-item-img">
+            
+            <div class="cart-item-info">
+              <span class="cart-item-cat">${p.category}</span>
+              <a href="product.html?id=${p.id}">
+                <h4 class="cart-item-name">${p.name}</h4>
+              </a>
+              <span class="cart-item-price">${formatPrice(p.price)}</span>
+            </div>
+            
+            <div class="cart-item-controls">
+              <!-- Quantity adjuster -->
+              <div class="quantity-selector">
+                <button class="quantity-btn" onclick="updateQty(${p.id}, ${item.quantity - 1})">-</button>
+                <input type="text" class="quantity-input" value="${item.quantity}" readonly>
+                <button class="quantity-btn" onclick="updateQty(${p.id}, ${item.quantity + 1})">+</button>
+              </div>
+
+              <!-- Line Total -->
+              <div style="font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1.15rem; min-width: 80px; text-align: right;">
+                ${formatPrice(lineTotal)}
+              </div>
+
+              <!-- Delete Action -->
+              <button class="btn btn-danger" onclick="removeFromCart(${p.id})" style="padding: 0.5rem 0.75rem;">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      calculateSummary();
+    }
+
+    // Calculate Summary numbers
+    function calculateSummary() {
+      const subtotal = cartItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+      
+      // Shipping threshold check: free over $150
+      const isFreeShipping = subtotal >= 150;
+      const shipping = isFreeShipping ? 0 : 15.00;
+      const tax = subtotal * 0.08;
+      const total = subtotal + shipping + tax;
+
+      document.getElementById('summary-subtotal').textContent = formatPrice(subtotal);
+      document.getElementById('summary-shipping').textContent = isFreeShipping ? 'FREE' : formatPrice(shipping);
+      document.getElementById('summary-tax').textContent = formatPrice(tax);
+      document.getElementById('summary-total').textContent = formatPrice(total);
+
+      // Render shipping progress promo
+      const promo = document.getElementById('free-shipping-promo');
+      if (isFreeShipping) {
+        promo.innerHTML = `<div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: var(--success-color); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.82rem; text-align: center; font-weight: 600;">🎉 Nice! You qualified for FREE shipping!</div>`;
+      } else {
+        const diff = 150 - subtotal;
+        promo.innerHTML = `<div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); color: var(--text-muted); padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.82rem; text-align: center;">Add <strong>${formatPrice(diff)}</strong> more to get <strong>FREE Shipping</strong>!</div>`;
+      }
+    }
+
+    // Update Quantity via API
+    async function updateQty(productId, newQty) {
+      if (newQty < 1) return; // cannot go below 1, must click delete instead
+      
+      const item = cartItems.find(i => i.product.id === productId);
+      if (item && newQty > item.product.stock) {
+        showToast(`Only ${item.product.stock} items available in stock.`, 'warning');
+        return;
+      }
+
+      try {
+        await apiRequest('/api/cart', {
+          method: 'POST',
+          body: JSON.stringify({ productId, quantity: newQty })
+        });
+        
+        // Refresh local count and redraw
+        if (item) item.quantity = newQty;
+        renderCart();
+        updateNavbar();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // Delete item via API
+    async function removeFromCart(productId) {
+      try {
+        await apiRequest(`/api/cart/${productId}`, {
+          method: 'DELETE'
+        });
+        
+        showToast('Item removed from cart.');
+        cartItems = cartItems.filter(item => item.product.id !== productId);
+        
+        if (cartItems.length === 0) {
+          document.getElementById('cart-layout-container').style.display = 'none';
+          document.getElementById('empty-cart-container').style.display = 'block';
+        } else {
+          renderCart();
+        }
+        updateNavbar();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // Proceed to Checkout
+    function proceedToCheckout() {
+      window.location.href = 'checkout.html';
+    }
+
+    document.addEventListener('DOMContentLoaded', loadCart);
+  </script>
+</body>
+</html>

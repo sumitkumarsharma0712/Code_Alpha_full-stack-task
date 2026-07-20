@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Aura Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Shop</a>
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-btn">
+            🛒
+            <span class="cart-count" id="cart-badge-count" style="display: none;">0</span>
+          </a>
+          <div id="nav-user-actions">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <!-- User View: Personal Order History (Shown for normal users) -->
+    <div class="admin-layout animate-fade" id="user-dashboard-view" style="display: none;">
+      <h1 style="margin-bottom: 2rem;">Your Order History</h1>
+      <div id="user-orders-list" class="review-list">
+        <!-- Rendered dynamically -->
+        <p style="color: var(--text-muted); font-style: italic;">You haven't placed any orders yet.</p>
+      </div>
+    </div>
+
+    <!-- Admin View: Admin Management Panels -->
+    <div class="admin-layout animate-fade" id="admin-dashboard-view" style="display: none;">
+      
+      <div class="admin-header">
+        <div>
+          <h1 style="background: var(--primary-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">Management Control</h1>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem;">Monitor shop orders, update warehouse stock, and modify items.</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="admin-tabs">
+        <div class="admin-tab active" id="tab-overview" onclick="switchAdminTab('overview')">📊 Overview</div>
+        <div class="admin-tab" id="tab-products" onclick="switchAdminTab('products')">📦 Products</div>
+        <div class="admin-tab" id="tab-orders" onclick="switchAdminTab('orders')">🛒 Customer Orders</div>
+      </div>
+
+      <!-- 1. OVERVIEW PANEL -->
+      <div class="admin-panel active" id="panel-overview">
+        <!-- Stats summary cards -->
+        <div class="admin-stats-grid">
+          <div class="glass-card stat-card animate-slide-up">
+            <span class="stat-title">Gross Income</span>
+            <span class="stat-value" id="stat-revenue">$0.00</span>
+            <span class="stat-desc">Excludes cancelled orders</span>
+          </div>
+          <div class="glass-card stat-card animate-slide-up" style="animation-delay: 0.05s">
+            <span class="stat-title">Total Orders</span>
+            <span class="stat-value" id="stat-orders">0</span>
+            <span class="stat-desc">Processed orders database</span>
+          </div>
+          <div class="glass-card stat-card animate-slide-up" style="animation-delay: 0.1s">
+            <span class="stat-title">Catalog Items</span>
+            <span class="stat-value" id="stat-products">0</span>
+            <span class="stat-desc">Active store products</span>
+          </div>
+          <div class="glass-card stat-card animate-slide-up" style="animation-delay: 0.15s">
+            <span class="stat-title">Low Stock Items</span>
+            <span class="stat-value" id="stat-lowstock" style="color: var(--warning-color);">0</span>
+            <span class="stat-desc">Items with stock &le; 5</span>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 1.25rem;">Quick System Check</h3>
+        <div class="glass-panel" style="padding: 1.5rem; color: var(--text-muted);">
+          <p>🔄 Web server running in Development mode.</p>
+          <p style="margin-top: 0.5rem;">🔒 Session cookie validation active.</p>
+          <p style="margin-top: 0.5rem;">📁 Database engine synced.</p>
+        </div>
+      </div>
+
+      <!-- 2. PRODUCTS PANEL -->
+      <div class="admin-panel" id="panel-products">
+        <div class="panel-toolbar">
+          <h3>Products Catalog</h3>
+          <button class="btn btn-primary" onclick="openProductModal('add')">✚ Add New Product</button>
+        </div>
+
+        <div class="glass-panel table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Image</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-products-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. ORDERS PANEL -->
+      <div class="admin-panel" id="panel-orders">
+        <div class="panel-toolbar">
+          <h3>Customer Orders History</h3>
+        </div>
+
+        <div class="glass-panel table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Client Details</th>
+                <th>Date</th>
+                <th>Total Price</th>
+                <th>Status</th>
+                <th>Change Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-orders-tbody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Admin Blocked Error message (if guest visits) -->
+    <div id="unauth-blocker" class="glass-panel animate-slide-up" style="max-width: 500px; margin: 8rem auto; padding: 3rem; text-align: center; display: none;">
+      <span style="font-size: 3rem;">⚠️</span>
+      <h2 style="margin-top: 1.5rem;">Access Restricted</h2>
+      <p style="color: var(--text-muted); margin: 1rem 0 2rem;">Please sign in to access your personal dashboard or admin credentials.</p>
+      <a href="login.html?redirect=admin.html" class="btn btn-primary btn-large">Log In</a>
+    </div>
+
+  </main>
+
+  <!-- Product Create / Edit Modal -->
+  <div class="admin-modal" id="product-crud-modal">
+    <div class="glass-panel admin-modal-card">
+      <button class="modal-close-btn" onclick="closeProductModal()">×</button>
+      <h2 id="modal-form-title" style="margin-bottom: 1.5rem;">Add New Product</h2>
+      
+      <form id="product-crud-form">
+        <input type="hidden" id="form-product-id">
+        
+        <div class="form-group">
+          <label class="form-label" for="form-product-name">Product Name</label>
+          <input type="text" id="form-product-name" class="form-input" placeholder="e.g. Aura Pro Earbuds" required>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="form-product-category">Category</label>
+            <select id="form-product-category" class="form-select" required>
+              <option value="Electronics">Electronics</option>
+              <option value="Apparel">Apparel</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Home">Home</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="form-product-image">Image URL</label>
+            <input type="url" id="form-product-image" class="form-input" placeholder="https://images.unsplash.com/..." required>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="form-product-price">Price ($)</label>
+            <input type="number" id="form-product-price" class="form-input" step="0.01" min="0" placeholder="19.99" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="form-product-stock">Stock Level</label>
+            <input type="number" id="form-product-stock" class="form-input" min="0" placeholder="50" required>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label" for="form-product-desc">Description</label>
+          <textarea id="form-product-desc" class="form-textarea" placeholder="Provide product specifications..." required></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:1rem;">
+          <button type="button" class="btn btn-secondary" onclick="closeProductModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    let adminProducts = [];
+    let allOrders = [];
+
+    // Authenticate and Router logic
+    async function loadDashboard() {
+      const userPanel = document.getElementById('user-dashboard-view');
+      const adminPanel = document.getElementById('admin-dashboard-view');
+      const unauthBlocker = document.getElementById('unauth-blocker');
+
+      await checkAuth();
+
+      if (!currentUser) {
+        unauthBlocker.style.display = 'block';
+        userPanel.style.display = 'none';
+        adminPanel.style.display = 'none';
+        return;
+      }
+
+      unauthBlocker.style.display = 'none';
+
+      if (currentUser.role === 'admin') {
+        adminPanel.style.display = 'block';
+        userPanel.style.display = 'none';
+        
+        // Load stats, products, and orders lists
+        loadAdminStats();
+        loadAdminProducts();
+        loadAdminOrders();
+      } else {
+        userPanel.style.display = 'block';
+        adminPanel.style.display = 'none';
+        
+        // Load personal history
+        loadUserOrders();
+      }
+    }
+
+    // ----------------------------------------
+    // CLIENT USER DASHBOARD VIEW
+    // ----------------------------------------
+    async function loadUserOrders() {
+      const list = document.getElementById('user-orders-list');
+      try {
+        const orders = await apiRequest('/api/orders');
+        
+        if (orders.length === 0) {
+          list.innerHTML = `<div class="no-reviews glass-panel">You haven't placed any orders yet. <a href="index.html" style="color:var(--primary-color);">Browse shop catalog.</a></div>`;
+          return;
+        }
+
+        list.innerHTML = orders.map((o, idx) => {
+          const dateStr = new Date(o.created_at).toLocaleString();
+          const itemsHTML = o.items.map(item => `
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 0.75rem;">
+              <div style="display:flex; align-items:center; gap:0.75rem;">
+                <img src="${item.product_image}" style="width:40px; height:40px; object-fit:cover; border-radius:4px;" alt="${item.product_name}">
+                <div>
+                  <div style="font-size:0.92rem; font-weight:600;">${item.product_name}</div>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">Qty: ${item.quantity} x ${formatPrice(item.price)}</span>
+                </div>
+              </div>
+              <strong style="font-family:'Outfit';">${formatPrice(item.price * item.quantity)}</strong>
+            </div>
+          `).join('');
+
+          return `
+            <div class="glass-card animate-slide-up" style="padding:2rem; margin-bottom:1.5rem; animation-delay: ${idx * 0.05}s">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem;">
+                <div>
+                  <h3 style="font-size:1.15rem; font-family:'Outfit';">Order #${o.id}</h3>
+                  <span style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</span>
+                </div>
+                <span class="badge-status badge-${o.status}">${o.status}</span>
+              </div>
+              
+              <div style="margin-bottom:1rem;">
+                ${itemsHTML}
+              </div>
+              
+              <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.03); padding-top:1rem;">
+                <span style="color:var(--text-muted); font-size:0.9rem;">Order Total (including tax & shipping):</span>
+                <strong style="font-size:1.35rem; font-family:'Outfit'; color:#fff;">${formatPrice(o.total_price)}</strong>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (err) {
+        list.innerHTML = `<div style="color:var(--danger-color); text-align:center;">Failed to load order history: ${err.message}</div>`;
+      }
+    }
+
+    // ----------------------------------------
+    // ADMIN DASHBOARD VIEW
+    // ----------------------------------------
+
+    // Tab switching
+    function switchAdminTab(tabName) {
+      const tabs = document.querySelectorAll('.admin-tab');
+      const panels = document.querySelectorAll('.admin-panel');
+
+      tabs.forEach(t => t.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.getElementById(`panel-${tabName}`).classList.add('active');
+    }
+
+    // Load stats
+    async function loadAdminStats() {
+      try {
+        const stats = await apiRequest('/api/admin/stats');
+        document.getElementById('stat-revenue').textContent = formatPrice(stats.totalRevenue);
+        document.getElementById('stat-orders').textContent = stats.totalOrders;
+        document.getElementById('stat-products').textContent = stats.totalProducts;
+        document.getElementById('stat-lowstock').textContent = stats.lowStockCount;
+      } catch (err) {
+        showToast('Failed to load dashboard statistics.', 'error');
+      }
+    }
+
+    // Load products list table
+    async function loadAdminProducts() {
+      const tbody = document.getElementById('admin-products-tbody');
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:3rem;">Loading product records...</td></tr>`;
+
+      try {
+        adminProducts = await apiRequest('/api/products');
+        tbody.innerHTML = adminProducts.map(p => `
+          <tr id="prod-row-${p.id}">
+            <td><img src="${p.image}" style="width:50px; height:50px; object-fit:cover; border-radius:4px; border: 1px solid var(--border-color);" alt="${p.name}"></td>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.category}</td>
+            <td style="font-family:'Outfit';">${formatPrice(p.price)}</td>
+            <td>
+              <span style="font-weight:600; color: ${p.stock <= 5 ? 'var(--warning-color)' : 'inherit'}">
+                ${p.stock} units
+              </span>
+            </td>
+            <td>
+              <div style="display:flex; gap:0.5rem;">
+                <button class="btn btn-secondary" onclick="openProductModal('edit', ${p.id})" style="padding:0.4rem 0.6rem; font-size:0.8rem;">✏️ Edit</button>
+                <button class="btn btn-danger" onclick="deleteProduct(${p.id})" style="padding:0.4rem 0.6rem; font-size:0.8rem;">🗑️ Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger-color);">Error fetching products: ${err.message}</td></tr>`;
+      }
+    }
+
+    // Load all customer orders
+    async function loadAdminOrders() {
+      const tbody = document.getElementById('admin-orders-tbody');
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:3rem;">Loading orders archive...</td></tr>`;
+
+      try {
+        allOrders = await apiRequest('/api/admin/orders');
+        tbody.innerHTML = allOrders.map(o => {
+          const dateStr = new Date(o.created_at).toLocaleDateString();
+          return `
+            <tr>
+              <td><strong>#${o.id}</strong></td>
+              <td>
+                <div><strong>${o.user_name}</strong></div>
+                <div style="font-size:0.8rem; color:var(--text-muted);">${o.user_email}</div>
+              </td>
+              <td>${dateStr}</td>
+              <td style="font-family:'Outfit'; font-weight:700;">${formatPrice(o.total_price)}</td>
+              <td>
+                <span class="badge-status badge-${o.status}">${o.status}</span>
+              </td>
+              <td>
+                <select class="sort-select" onchange="updateOrderStatus(${o.id}, this.value)" style="padding:0.35rem 0.5rem; font-size:0.82rem;">
+                  <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Pending</option>
+                  <option value="shipped" ${o.status === 'shipped' ? 'selected' : ''}>Shipped</option>
+                  <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Delivered</option>
+                  <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+                </select>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--danger-color);">Error fetching orders: ${err.message}</td></tr>`;
+      }
+    }
+
+    // Update order status via API
+    async function updateOrderStatus(orderId, newStatus) {
+      try {
+        await apiRequest(`/api/admin/orders/${orderId}/status`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: newStatus })
+        });
+        showToast(`Order #${orderId} set to '${newStatus}'.`);
+        loadAdminStats(); // refresh income/stats
+        loadAdminOrders(); // redraw
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // CRUD: Delete Product
+    async function deleteProduct(productId) {
+      if (!confirm('Are you sure you want to delete this product? This action is permanent.')) return;
+      
+      try {
+        await apiRequest(`/api/admin/products/${productId}`, {
+          method: 'DELETE'
+        });
+        showToast('Product deleted from inventory.');
+        loadAdminStats();
+        loadAdminProducts();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // CRUD Modal Handling
+    const modal = document.getElementById('product-crud-modal');
+    
+    function openProductModal(mode, productId = null) {
+      const form = document.getElementById('product-crud-form');
+      const title = document.getElementById('modal-form-title');
+      
+      form.reset();
+      modal.classList.add('active');
+
+      if (mode === 'add') {
+        title.textContent = 'Add New Product';
+        document.getElementById('form-product-id').value = '';
+      } else {
+        title.textContent = 'Edit Product Catalog';
+        const p = adminProducts.find(prod => prod.id === productId);
+        if (p) {
+          document.getElementById('form-product-id').value = p.id;
+          document.getElementById('form-product-name').value = p.name;
+          document.getElementById('form-product-category').value = p.category;
+          document.getElementById('form-product-image').value = p.image;
+          document.getElementById('form-product-price').value = p.price;
+          document.getElementById('form-product-stock').value = p.stock;
+          document.getElementById('form-product-desc').value = p.description;
+        }
+      }
+    }
+
+    function closeProductModal() {
+      modal.classList.remove('active');
+    }
+
+    // Form submit handlers (Add or Edit)
+    document.getElementById('product-crud-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const id = document.getElementById('form-product-id').value;
+      const name = document.getElementById('form-product-name').value.trim();
+      const category = document.getElementById('form-product-category').value;
+      const image = document.getElementById('form-product-image').value.trim();
+      const price = parseFloat(document.getElementById('form-product-price').value);
+      const stock = parseInt(document.getElementById('form-product-stock').value);
+      const description = document.getElementById('form-product-desc').value.trim();
+
+      const productPayload = { name, category, image, price, stock, description };
+
+      try {
+        if (id) {
+          // Edit
+          await apiRequest(`/api/admin/products/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(productPayload)
+          });
+          showToast('Product records updated.');
+        } else {
+          // Create
+          await apiRequest('/api/admin/products', {
+            method: 'POST',
+            body: JSON.stringify(productPayload)
+          });
+          showToast('Product added to active store catalog.');
+        }
+        
+        closeProductModal();
+        loadAdminStats();
+        loadAdminProducts();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadDashboard();
+      
+      // Hash routing compatibility (e.g. admin.html#orders redirect support)
+      if (window.location.hash === '#orders') {
+        setTimeout(() => switchAdminTab('orders'), 200);
+      }
+    });
+  </script>
+</body>
+</html>

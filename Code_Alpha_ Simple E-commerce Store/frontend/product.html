@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details - Aura Shop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Header Nav -->
+  <header>
+    <div class="container nav-container">
+      <a href="index.html" class="logo">
+        AURA<span class="logo-dot"></span>SHOP
+      </a>
+
+      <!-- Search bar redirects to home -->
+      <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" class="search-input" placeholder="Search products...">
+      </div>
+
+      <nav class="nav-menu">
+        <a href="index.html" class="nav-link">Shop</a>
+        
+        <div class="nav-actions">
+          <a href="cart.html" class="cart-btn">
+            🛒
+            <span class="cart-count" id="cart-badge-count" style="display: none;">0</span>
+          </a>
+          
+          <div id="nav-user-actions">
+            <a href="login.html" class="nav-link">Log In</a>
+            <a href="register.html" class="btn btn-primary">Sign Up</a>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Product Details Content -->
+  <main class="container">
+    <div class="product-detail-layout animate-fade" id="product-detail-container">
+      <!-- Populated dynamically via JS -->
+      <div style="grid-column: 1/-1; text-align: center; padding: 5rem;">
+        <div class="loading-ring"><div></div><div></div><div></div><div></div></div>
+        <p style="color: var(--text-muted);">Loading product details...</p>
+      </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <section class="reviews-section animate-slide-up">
+      <h2>Customer Reviews</h2>
+      
+      <div class="reviews-layout">
+        <!-- Add Review form -->
+        <div class="review-form-panel glass-panel" id="review-form-container">
+          <h3>Write a Review</h3>
+          <p style="color: var(--text-muted); margin-bottom: 1.5rem;" id="review-auth-message">Loading authentication status...</p>
+          
+          <form id="add-review-form" style="display: none;">
+            <div class="form-group">
+              <label class="form-label" for="review-rating">Rating</label>
+              <select id="review-rating" class="form-select" required>
+                <option value="5">⭐⭐⭐⭐⭐ (5 - Excellent)</option>
+                <option value="4">⭐⭐⭐⭐ (4 - Very Good)</option>
+                <option value="3">⭐⭐⭐ (3 - Average)</option>
+                <option value="2">⭐⭐ (2 - Poor)</option>
+                <option value="1">⭐ (1 - Terrible)</option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" for="review-comment">Comment</label>
+              <textarea id="review-comment" class="form-textarea" placeholder="Share your experience with this product..." required></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Submit Review</button>
+          </form>
+        </div>
+
+        <!-- Reviews List -->
+        <div class="review-list-panel">
+          <div class="review-list" id="reviews-list">
+            <!-- Populated dynamically -->
+            <p style="color: var(--text-muted); font-style: italic;">No reviews yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script>
+    let currentProduct = null;
+
+    // Fetch product details based on URL param
+    async function loadProductDetails() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const productId = urlParams.get('id');
+      
+      if (!productId) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      const container = document.getElementById('product-detail-container');
+
+      try {
+        currentProduct = await apiRequest(`/api/products/${productId}`);
+        renderProduct(currentProduct);
+        renderReviews(currentProduct.reviews);
+        setupAuthForReviews();
+      } catch (err) {
+        container.innerHTML = `
+          <div style="grid-column: 1/-1; text-align: center; padding: 5rem; color: var(--danger-color);">
+            <h2>Product Not Found</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">${err.message}</p>
+            <a href="index.html" class="btn btn-primary">Back to Shop</a>
+          </div>
+        `;
+      }
+    }
+
+    // Render Product details
+    function renderProduct(p) {
+      const container = document.getElementById('product-detail-container');
+      const isOutOfStock = p.stock === 0;
+      
+      // Stock Status Badge
+      let stockBadgeHTML = '';
+      if (p.stock > 5) {
+        stockBadgeHTML = `<span class="stock-status-badge status-instock">● In Stock (${p.stock} available)</span>`;
+      } else if (p.stock > 0) {
+        stockBadgeHTML = `<span class="stock-status-badge status-lowstock">● Low Stock (Only ${p.stock} left)</span>`;
+      } else {
+        stockBadgeHTML = `<span class="stock-status-badge status-outstock">● Out of Stock</span>`;
+      }
+
+      // Ratings calculation
+      const reviews = p.reviews || [];
+      const averageRating = reviews.length > 0
+        ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+        : '0.0';
+      const fullStars = Math.floor(averageRating);
+      const halfStar = averageRating % 1 >= 0.5 ? '⭐' : '';
+      const starHTML = '⭐'.repeat(fullStars) + halfStar;
+
+      container.innerHTML = `
+        <div class="detail-img-panel">
+          <div class="detail-large-img-wrapper">
+            <img src="${p.image}" alt="${p.name}" class="detail-large-img">
+          </div>
+        </div>
+
+        <div class="detail-info-panel">
+          <span class="detail-cat">${p.category}</span>
+          <h1 class="detail-name">${p.name}</h1>
+          
+          <div class="detail-rating rating-stars">
+            ${starHTML}
+            <span class="rating-text">${averageRating} (${reviews.length} customer review${reviews.length === 1 ? '' : 's'})</span>
+          </div>
+
+          <div class="detail-price">${formatPrice(p.price)}</div>
+          
+          <p class="detail-desc">${p.description}</p>
+          
+          <div class="detail-actions">
+            ${isOutOfStock ? '' : `
+              <div class="quantity-selector">
+                <button class="quantity-btn" onclick="adjustQty(-1)">-</button>
+                <input type="text" id="qty-input" class="quantity-input" value="1" readonly>
+                <button class="quantity-btn" onclick="adjustQty(1)">+</button>
+              </div>
+            `}
+            
+            ${isOutOfStock 
+              ? `<button class="btn btn-secondary btn-large" style="cursor: not-allowed; opacity: 0.5;" disabled>Sold Out</button>`
+              : `<button class="btn btn-primary btn-large" onclick="handleAddToCart()">Add to Cart</button>`
+            }
+            
+            ${stockBadgeHTML}
+          </div>
+          
+          <div style="font-size: 0.9rem; color: var(--text-muted);">
+            <p style="margin-bottom: 0.5rem;">🔒 Secure checkout and transaction</p>
+            <p>✈️ Free shipping on orders over $150.00</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render Reviews
+    function renderReviews(reviews) {
+      const list = document.getElementById('reviews-list');
+      
+      if (!reviews || reviews.length === 0) {
+        list.innerHTML = `<div class="no-reviews glass-panel">No reviews yet for this product. Be the first to write one!</div>`;
+        return;
+      }
+
+      list.innerHTML = reviews.map(r => {
+        const starHTML = '⭐'.repeat(r.rating);
+        const dateStr = new Date(r.created_at).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+
+        return `
+          <div class="review-item glass-card animate-slide-up">
+            <div class="review-header">
+              <span class="review-author">${r.user_name}</span>
+              <span class="review-date">${dateStr}</span>
+            </div>
+            <div class="rating-stars" style="margin-bottom: 0.5rem;">
+              ${starHTML}
+            </div>
+            <p class="review-comment">${r.comment}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Adjust Product Quantity
+    function adjustQty(amount) {
+      const input = document.getElementById('qty-input');
+      let val = parseInt(input.value) + amount;
+      
+      if (val < 1) val = 1;
+      if (val > currentProduct.stock) {
+        val = currentProduct.stock;
+        showToast(`Only ${currentProduct.stock} items in stock.`, 'warning');
+      }
+      
+      input.value = val;
+    }
+
+    // Handle add to cart click
+    async function handleAddToCart() {
+      const input = document.getElementById('qty-input');
+      const quantity = parseInt(input.value);
+      
+      try {
+        await apiRequest('/api/cart', {
+          method: 'POST',
+          body: JSON.stringify({ productId: currentProduct.id, quantity })
+        });
+        
+        showToast(`Added ${quantity} item${quantity === 1 ? '' : 's'} to cart!`);
+        updateNavbar();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // Configure Review Form availability based on Auth
+    async function setupAuthForReviews() {
+      const authMessage = document.getElementById('review-auth-message');
+      const form = document.getElementById('add-review-form');
+
+      // Check current auth status
+      await checkAuth();
+
+      if (currentUser) {
+        authMessage.style.display = 'none';
+        form.style.display = 'block';
+      } else {
+        authMessage.innerHTML = `You must be <a href="login.html?redirect=${encodeURIComponent(window.location.href)}" style="color: var(--primary-color); font-weight:600;">logged in</a> to post a review.`;
+        form.style.display = 'none';
+      }
+    }
+
+    // Handle Review Form Submission
+    document.getElementById('add-review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const rating = document.getElementById('review-rating').value;
+      const comment = document.getElementById('review-comment').value;
+
+      try {
+        await apiRequest(`/api/products/${currentProduct.id}/reviews`, {
+          method: 'POST',
+          body: JSON.stringify({ rating: parseInt(rating), comment })
+        });
+
+        showToast('Review submitted successfully!');
+        document.getElementById('review-comment').value = '';
+        
+        // Reload details and reviews list
+        loadProductDetails();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    // Search bar listener (redirects back to home page with search terms)
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const val = e.target.value.trim();
+        if (val) {
+          window.location.href = `index.html?search=${encodeURIComponent(val)}`;
+        }
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProductDetails();
+    });
+  </script>
+</body>
+</html>
