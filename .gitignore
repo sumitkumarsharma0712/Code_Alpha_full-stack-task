@@ -1,0 +1,13 @@
+# Ignore local dependency folders
+node_modules/
+**/node_modules/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Ignore temporary files
+tracked-node-modules.txt
